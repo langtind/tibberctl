@@ -22,7 +22,7 @@ const (
 	// skill directory with its embed line in skill_embed.go, and the docs.
 	Name = "tibberctl"
 
-	summary = "read electricity consumption, cost and prices at Tibber"
+	summary = "read electricity consumption, cost, prices and live readings at Tibber"
 
 	// envToken names the variable that overrides the keyring. Cron jobs and
 	// containers have no keyring to unlock.

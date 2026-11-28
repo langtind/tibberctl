@@ -29,6 +29,12 @@ Checked with a real token on 2026-10-16:
 - An hour can be missing in the past: 2207 of 2208 hours from July to September for one home. `usage` counts it as missing.
 - Consumption cost is in the currency of the account (NOK for a Norwegian account), also for a home in Sweden. The prices of that home are in SEK.
 
+Checked live on 2026-11-28:
+
+- `viewer.websocketSubscriptionUrl` gives the websocket address. The subscription speaks `graphql-transport-ws`: `connection_init` with `payload.token`, then `connection_ack`, then `subscribe` with `liveMeasurement(homeId)`.
+- `LiveMeasurement` has `timestamp power powerProduction accumulatedConsumption currentL1 currentL2 currentL3 voltagePhase1 voltagePhase2 voltagePhase3`, and more the tool does not ask for.
+- A Pulse in NO1 sent a reading every 10 s, with the current on all three phases.
+
 ## Reported by others
 
 - The API wants a `User-Agent` (an open client refuses to run without one). Not so on 2026-10-16.

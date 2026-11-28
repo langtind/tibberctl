@@ -2,7 +2,10 @@ module github.com/langtind/tibberctl
 
 go 1.27.1
 
-require github.com/langtind/ctlkit v0.5.0
+require (
+	github.com/coder/websocket v1.8.15
+	github.com/langtind/ctlkit v0.10.0
+)
 
 require (
 	github.com/danieljoos/wincred v1.2.3 // indirect

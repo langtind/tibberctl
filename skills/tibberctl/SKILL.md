@@ -1,6 +1,6 @@
 ---
 name: tibberctl
-description: Answer questions about electricity consumption, its cost and the price of power at Tibber with the tibberctl CLI - what a period cost, how much was used, the peak hour, the most expensive hours, and today's and tomorrow's prices, per home. Use when the user asks about their electricity, power use or power bill at a home or cabin with Tibber. Triggers - "Tibber", "strømforbruk", "hva kostet strømmen", "maksforbruk", "makstime", "effekttopp", "strømpris", "billigste time", "hvor mye strøm brukte vi", "power usage", "electricity cost", "peak hour", "energy prices".
+description: Answer questions about electricity consumption, its cost and the price of power at Tibber with the tibberctl CLI - what a period cost, how much was used, the peak hour, the most expensive hours, today's and tomorrow's prices, and what the home draws right now from a live meter such as Pulse, per home. Use when the user asks about their electricity, power use or power bill at a home or cabin with Tibber. Triggers - "Tibber", "strømforbruk", "hva kostet strømmen", "maksforbruk", "makstime", "effekttopp", "strømpris", "billigste time", "hvor mye strøm brukte vi", "power usage", "electricity cost", "peak hour", "energy prices", "live", "sanntid", "hva trekker", "slår varmekabelen inn", "Pulse", "which phase".
 ---
 
 # tibberctl
@@ -54,6 +54,20 @@ tibberctl prices --home <home> --resolution quarter-hourly
 ```
 
 It gives the price now, and the average, cheapest and dearest hour of today and of tomorrow. Tomorrow's prices come out in the early afternoon. Before then tomorrow is "not out yet".
+
+## Live readings
+
+A home with a live meter, such as Tibber Pulse, shows "Live meter: yes" in `homes`. `live` listens to it and prints a reading every few seconds (about every 10 s on Pulse), with power in W and the current on each phase.
+
+```bash
+tibberctl live --home <home>                                # one minute, then a summary
+tibberctl live --home <home> --duration 5m --step 500       # five minutes, mark changes of 500 W or more
+tibberctl live --home <home> --duration 2m --json           # one document at the end, with every reading
+```
+
+A change of `--step` watts or more (default 300) between two readings is marked as a step, with the phase whose current moved the most. Use it to find out whether a device draws power and which phase it is on: the user turns it on or off, and the step shows up within a reading or two. Other devices that switch at the same time make noise, so ask the user to turn the large ones off first and to say when they switch.
+
+Always give `--duration`, since an agent cannot press Ctrl-C. `--duration 0` runs until stopped, for a person in a terminal. Run a long watch in the background and read the summary at the end. Hourly history is in `usage`, not here.
 
 ## When a command fails
 

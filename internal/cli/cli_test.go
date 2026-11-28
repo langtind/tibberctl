@@ -26,6 +26,8 @@ type harness struct {
 	env    map[string]string
 	// refuse makes the fake answer every query as Tibber answers a bad token.
 	refuse bool
+	// wsURL is the live server, which live_test.go starts.
+	wsURL string
 }
 
 var (
@@ -70,6 +72,8 @@ func newHarness(t *testing.T) *harness {
 			return ctltest.Answer{Body: consumption(t, r.Variables)}
 		case strings.Contains(r.Query, "priceInfo"):
 			return ctltest.Answer{Body: pricesAnswer}
+		case strings.Contains(r.Query, "websocketSubscriptionUrl"):
+			return ctltest.Answer{Body: fmt.Sprintf(`{"data":{"viewer":{"websocketSubscriptionUrl":%q}}}`, h.wsURL)}
 		}
 		return ctltest.Answer{Body: `{"errors":[{"message":"unknown query"}]}`}
 	})

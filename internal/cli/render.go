@@ -5,6 +5,8 @@ import (
 	"io"
 	"strings"
 	"time"
+
+	"github.com/langtind/ctlkit/keystore"
 )
 
 // Output is Markdown, which reads well both in a terminal and when an agent
@@ -18,7 +20,10 @@ func renderStatus(w io.Writer, status loginStatus) {
 	case status.Source == "environment":
 		fmt.Fprintf(w, "Logged in with the token in %s.\n", envToken)
 	default:
-		fmt.Fprintln(w, "Logged in. The token is in the system keyring and does not run out.")
+		fmt.Fprintf(w, "Logged in. The token is in %s and does not run out.\n", status.Store)
+		if status.Profile != "" && status.Profile != keystore.DefaultProfile {
+			fmt.Fprintf(w, "Profile: %s\n", oneLine(status.Profile))
+		}
 	}
 }
 

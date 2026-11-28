@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/langtind/ctlkit"
+	"github.com/langtind/ctlkit/keystore"
 	"github.com/langtind/ctlkit/session"
 
 	"github.com/langtind/tibberctl/internal/tibber"
@@ -30,7 +31,7 @@ func (a *App) commands() []ctlkit.Command {
 	return []ctlkit.Command{
 		{
 			Name:    "login",
-			Summary: "Check a personal access token and store it in the system keyring",
+			Summary: "Check a personal access token and store it",
 			Long:    loginSteps,
 			Flags: []ctlkit.Flag{
 				{Name: "token-stdin", Kind: ctlkit.Bool, Help: "read the token from stdin instead of prompting"},
@@ -82,12 +83,25 @@ func (a *App) commands() []ctlkit.Command {
 			},
 			Run: a.prices,
 		},
+		{
+			Name:    "live",
+			Summary: "Stream the live meter's readings and mark steps in power",
+			Long:    liveHelp,
+			Flags: []ctlkit.Flag{
+				homeFlag,
+				{Name: "duration", Kind: ctlkit.String, Value: "length", Default: defaultLiveDuration, Help: "how long to listen, such as 90s, 5m or 1h. 0 runs until Ctrl-C"},
+				{Name: "step", Kind: ctlkit.Int, Value: "watts", Default: fmt.Sprint(defaultStep), Help: "the smallest change in power, from one reading to the next, that is marked as a step"},
+				ctlkit.JSONFlag,
+				ctlkit.FieldsFlag,
+			},
+			Run: a.live,
+		},
 	}
 }
 
 const loginSteps = `Make a personal access token at https://developer.tibber.com/settings/access-token, logged in with the Tibber account. Then "` + Name + ` login" asks for it. In a script, pipe it in with --token-stdin.
 
-The token is checked against Tibber, and then kept in the system keyring. It does not run out. Tibber revokes it when a new one is made on that page.`
+The token is checked against Tibber, and then kept in the system keyring, or in an encrypted file when CTLKIT_KEYSTORE=file is set. It does not run out. --profile keeps a token per profile. Tibber revokes it when a new one is made on that page.`
 
 const usageHelp = `The days are days in the home's time zone, and --to is included: --from 2026-09-22 --to 2026-09-25 is four days.
 
@@ -121,7 +135,7 @@ func (a *App) login(ctx context.Context, c *ctlkit.Call) error {
 	if a.Getenv(envToken) != "" {
 		c.Note("%s is set and takes precedence over the stored token.", envToken)
 	}
-	fmt.Fprintf(c.Stdout, "Logged in. The token is in the system keyring. The account has %d %s.\n", len(homes), plural(len(homes), "home", "homes"))
+	fmt.Fprintf(c.Stdout, "Logged in. The token is in %s. The account has %d %s.\n", keystore.Describe(Name), len(homes), plural(len(homes), "home", "homes"))
 	return nil
 }
 
@@ -141,6 +155,10 @@ type loginStatus struct {
 	LoggedIn bool `json:"loggedIn"`
 	// Source is "keyring", or "environment" when the variable is set.
 	Source string `json:"source,omitempty"`
+	// Store says where a stored token is kept, and Profile under which
+	// profile.
+	Store   string `json:"store,omitempty"`
+	Profile string `json:"profile,omitempty"`
 }
 
 func (a *App) status(ctx context.Context, c *ctlkit.Call) error {
@@ -148,7 +166,7 @@ func (a *App) status(ctx context.Context, c *ctlkit.Call) error {
 	if strings.TrimSpace(a.Getenv(envToken)) != "" {
 		status = loginStatus{LoggedIn: true, Source: "environment"}
 	} else if _, err := a.Session.Load(); err == nil {
-		status = loginStatus{LoggedIn: true, Source: "keyring"}
+		status = loginStatus{LoggedIn: true, Source: "keyring", Store: keystore.Describe(Name), Profile: keystore.CurrentProfile(Name)}
 	} else if !errors.Is(err, session.ErrNotLoggedIn) {
 		return err
 	}
